@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>交易纪律本</title>
+<meta name="claude:search" content="手机端交易计划与交易日记，股票和数字货币通用。记录买入理由、分批金额、心态、止损止盈和卖出复盘，每项可点选或自己填，按标的归档。">
+<style>
+:root{--bg:#f1f3f2;--card:#fff;--ink:#16232a;--mut:#64727a;--line:#d5dcdc;--go:#0f6b5c;--stop:#b23a2e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f181c;--card:#19252b;--ink:#e7eeee;--mut:#97a7ad;--line:#2f4047;--go:#4cc2a8;--stop:#f0867a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f181c;--card:#19252b;--ink:#e7eeee;--mut:#97a7ad;--line:#2f4047;--go:#4cc2a8;--stop:#f0867a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"PingFang SC",sans-serif}
+main{max-width:520px;margin:auto;padding:14px 14px 90px}
+h1{font-size:24px;margin:4px 0 10px}
+.k{background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px}
+.t{font-size:13px;color:var(--mut);margin:8px 0 4px}
+.ch{display:flex;flex-wrap:wrap;gap:6px}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+input,select{width:100%}
+button[aria-pressed=true]{background:var(--go);border-color:var(--go);color:var(--card)}
+input.own{margin-top:6px;font-size:14px}
+.main{width:100%;background:var(--go);color:var(--card);font-weight:600;margin-top:10px}.main:disabled{background:var(--line);color:var(--mut)}
+#msg{font-weight:600;color:var(--stop);margin-top:8px}#msg.ok{color:var(--go)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;border-radius:0;padding:14px}
+nav button[aria-pressed=true]{background:var(--card);color:var(--go);font-weight:700}
+summary{font-weight:700;padding:4px 0}
+.r{border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<section id="p0"><h1>买入计划</h1><div class="k" id="form"></div></section>
+<section id="p1" hidden><h1>按标的</h1><div id="list"></div></section>
+<section id="p2" hidden><h1>备份</h1><div class="k"><div class="t">复制保存；恢复时粘贴后点恢复</div><input id="bk"><div class="ch" style="margin-top:8px"><button id="ex">生成备份</button><button id="im">恢复</button></div></div></section>
+</main>
+<nav><button data-tab="0" aria-pressed="true">记一笔</button><button data-tab="1">按标的</button><button data-tab="2">备份</button></nav>
+<script>
+const $=id=>document.getElementById(id),K='tradeLog2';
+let T=[];
+try{const n=localStorage.getItem(K);if(n)T=JSON.parse(n);else T=(JSON.parse(localStorage.getItem('tradeLog')||'{}').t||[]).map(x=>({code:x.code,dir:'做多',why:x.why,hz:x.hz,target:x.tp,buys:[{d:x.d,price:x.p,qty:x.q,mood:''}],sells:(x.sells||[]).map(v=>({d:v.d,price:v.p,qty:v.q,why:v.why,pl:v.pl,note:v.note,mood:''}))}))}catch(e){}
+const store=()=>{try{localStorage.setItem(K,JSON.stringify(T))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const now=()=>new Date().toLocaleString('sv').slice(0,16);
+const num=v=>+(+v).toPrecision(8);
+const sum=a=>a.reduce((n,v)=>n+v.qty,0),left=x=>num(sum(x.buys)-sum(x.sells));
+const avg=x=>x.buys.reduce((n,v)=>n+v.price*v.qty,0)/sum(x.buys);
+const MOOD=['冷静','自信','乐观','谨慎','犹豫','怕错过','想回本'];
+const O={dir:['方向',['做多','做空']],why:['计划买入理由',['新闻事件','长期基本面','市场微观结构','技术走势']],src:['可靠消息来源',['官方公告','公司财报','权威媒体','链上数据','社交媒体（待核实）']],env:['宏观环境与未来预期',['悲观','中性','乐观']],hz:['理由维持时间',['分钟','小时','天','周','月','年']],count:['买入次数',['1','2','3','4']],mood:['买入时心态',MOOD],sellWhy:['计划卖出理由',['事件结束','事件不按预期发展','事件超预期发展','到达目标价','到达最大亏损']],win:['止盈条件',['到目标价全部卖','到目标价卖一半','事件兑现就卖','从高点回落就卖']]};
+const chips=(k,l,o,cls)=>`<div class="t">${l}</div><select id="s_${cls}"><option value="">请选择</option>${o.map(v=>`<option>${v}</option>`).join('')}<option value="__own">自己填…</option></select><input class="own" id="${cls}" placeholder="请输入" hidden>`;
+const field=(id,l,type)=>`<div class="t">${l}</div><input id="${id}" ${type?'type="number" step="any" inputmode="decimal"':''}>`;
+function val(id){const m=$('s_'+id);if(m&&m.value!=='__own')return m.value;return $(id)?.value.trim()||''}
+function build(){$('form').innerHTML=field('code','标的（股票、币种都可以，如 BTC）')+
+['dir','why','src','env','hz'].map(k=>chips(k,...O[k],k)).join('')+
+field('total','总买入金额',1)+chips('count',...O.count,'count')+field('each','每次买入金额（不填则平均分）',1)+field('price','本次成交价',1)+field('plan','计划均价',1)+field('target','目标价格',1)+field('loss','最多损失金额（止损）',1)+
+['mood','sellWhy','win'].map(k=>chips(k,...O[k],k)).join('')+field('note','备注（选填）')+
+'<div id="info" class="t"></div><div id="msg"></div><button class="main" id="save">记录第一次买入</button>';calc()}
+function calc(){const total=+$('total').value,c=+val('count'),each=+$('each').value||(c?total/c:0),price=+$('price').value,plan=+$('plan').value||price,loss=+$('loss').value,short=val('dir')==='做空';
+const need={code:'标的',dir:'方向',why:'理由',src:'消息来源',env:'宏观预期',hz:'维持时间',total:'总金额',count:'次数',price:'成交价',target:'目标价',loss:'最多损失',mood:'心态',sellWhy:'卖出理由',win:'止盈条件'};
+const bad=Object.keys(need).filter(k=>!val(k)).map(k=>need[k]);
+let err='';if(total&&each>total)err='每次金额超过总金额';else if(loss>total&&total)err='最多损失超过总金额';
+const info=[];if(total&&c)info.push(`本次买 ${num(each)}`);
+if(total&&loss&&plan&&loss<=total)info.push(`价格${short?'涨':'跌'}到约 ${num(plan*(1+(short?1:-1)*loss/total))} 时，亏损达到上限`);
+$('info').textContent=info.join('；');
+const warn=['怕错过','想回本'].includes(val('mood'))?'心态提醒：建议等30分钟再决定。':'';
+$('msg').textContent=err||(bad.length?'还缺：'+bad.join('、'):warn);$('msg').className='';
+$('save').disabled=!!(err||bad.length);return{each,total,c,price,plan,loss}}
+const own=(id,l,o)=>chips(id,l,o,id);
+function row(x,i){const l=left(x),a=avg(x),sign=x.dir==='做空'?-1:1;
+let h=`<div class="r">${esc([x.dir,x.why,x.src,x.env&&'宏观'+x.env,x.hz].filter(Boolean).join(' · '))}<br>总额 ${x.total??'-'}，分 ${x.count??'-'} 次，计划均价 ${x.plan??'-'}，目标价 ${x.target??'-'}，最多亏 ${x.loss??'-'}<br>卖出理由：${esc(x.sellWhy)}；止盈：${esc(x.win)} ${esc(x.note)}`;
+h+=x.buys.map(v=>`<br><b>${v.d} 买入</b> ${v.price} × ${v.qty} ${esc(v.mood)}`).join('')+x.sells.map(v=>`<br><b>${v.d} 卖出</b> ${v.price} × ${v.qty}，${esc(v.why)}，${esc(v.mood)}，盈亏 ${num(v.pl.toFixed(2))} ${esc(v.note)}`).join('');
+if(l>1e-9){h+=`<br>持有 ${l}，均价 ${num(a.toFixed(8))}`+field('v'+i,'成交价',1);
+if(x.count&&x.buys.length<x.count)h+=`<div class="ch" style="margin-top:8px"><button data-add="${i}">按此价第${x.buys.length+1}次买入（金额 ${num(x.each)}）</button></div>`;
+h+=own('r'+i,'卖出理由',O.sellWhy[1])+own('q'+i,'卖出比例%',['25','50','100'])+own('m'+i,'卖出或止损时心态',['平静','恐慌','贪心','后悔','不甘心'])+field('t'+i,'复盘（选填）')+`<button class="main" data-sell="${i}">记录卖出</button>`}
+else h+=`<br><b>已清仓，总盈亏 ${num(x.sells.reduce((n,v)=>n+v.pl,0).toFixed(2))}</b>`;
+return h+'</div>'}
+function list(){const by={};T.forEach((x,i)=>(by[x.code]=by[x.code]||[]).push([x,i]));
+$('list').innerHTML=Object.entries(by).map(([c,a])=>`<details class="k" open><summary>${esc(c)}（${a.length}笔）</summary>${a.reverse().map(([x,i])=>row(x,i)).join('')}</details>`).join('')||'<div class="k">还没有记录，先记一笔买入。</div>'}
+document.onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=b.parentNode.dataset.k,D=b.dataset;
+if(g){const on=b.getAttribute('aria-pressed')==='true';b.parentNode.querySelectorAll('button').forEach(y=>y.setAttribute('aria-pressed',y===b&&!on));$(g).value='';if($('p0').hidden===false)calc()}
+else if(D.tab){[0,1,2].forEach(n=>$('p'+n).hidden=n!=D.tab);document.querySelectorAll('nav button').forEach(n=>n.setAttribute('aria-pressed',n===b));if(D.tab==1)list();else $('list').innerHTML=''}
+else if(b.id==='save'){const c=calc(),x={code:val('code').toUpperCase(),total:c.total,count:c.c,each:c.each,plan:c.plan,target:+$('target').value,loss:c.loss,note:$('note').value,buys:[{d:now(),price:c.price,qty:num((c.each/c.price).toFixed(8)),mood:val('mood')}],sells:[]};
+['dir','why','src','env','hz','sellWhy','win'].forEach(k=>x[k]=val(k));T.push(x);store();build();$('msg').textContent='已记录，在“按标的”里查看';$('msg').className='ok'}
+else if(D.add||D.sell){const i=D.add??D.sell,x=T[i],v=+$('v'+i).value;if(!(v>0)){b.textContent='请先填成交价';return}
+if(D.add)x.buys.push({d:now(),price:v,qty:num((x.each/v).toFixed(8)),mood:''});
+else{const pct=+val('q'+i),why=val('r'+i),mood=val('m'+i);if(!(pct>0&&pct<=100&&why&&mood)){b.textContent='请选卖出理由、比例（1到100）和心态';return}
+const q=pct===100?left(x):num((left(x)*pct/100).toFixed(8));x.sells.push({d:now(),price:v,qty:q,why,mood,note:$('t'+i).value,pl:(v-avg(x))*q*(x.dir==='做空'?-1:1)})}
+store();list()}
+else if(b.id==='ex'){$('bk').value=JSON.stringify(T);$('bk').select()}
+else if(b.id==='im'){try{const d=JSON.parse($('bk').value);if(!Array.isArray(d)||!d.every(x=>x.buys&&x.sells))throw 0;T=d;store();$('bk').value='已恢复'}catch(err){$('bk').value='备份无法识别'}}};
+const onField=e=>{const t=e.target;if(t.tagName==='SELECT'&&t.id.startsWith('s_')){const own=$(t.id.slice(2));own.hidden=t.value!=='__own'}if(!$('p0').hidden)calc()};
+document.addEventListener('input',onField);document.addEventListener('change',onField);
+build();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
