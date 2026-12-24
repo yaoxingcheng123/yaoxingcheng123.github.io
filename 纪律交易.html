@@ -1,0 +1,159 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>纪律 · 交易计划</title>
+<meta name="claude:search" content="交易纪律应用：设置总资金和各大类资产上限，按清单写交易计划，自动计算最大止损金额和分批金额。计划可左滑编辑或删除，数据保存在本机浏览器。">
+<style>
+:root{color-scheme:light;--bg:#e9eeec;--card:#fff;--ink:#16263a;--sub:#5f6f7d;--line:#d3dcd9;--ac:#1f5c73;--on:#fff;--warn:#b4570b;--del:#b42335;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101a22;--card:#19262f;--ink:#e6eeee;--sub:#97a9b3;--line:#2c3d48;--ac:#72bdd2;--on:#0c1b22;--warn:#f0a457;--del:#c73b4e}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101a22;--card:#19262f;--ink:#e6eeee;--sub:#97a9b3;--line:#2c3d48;--ac:#72bdd2;--on:#0c1b22;--warn:#f0a457;--del:#c73b4e}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"PingFang SC",sans-serif}
+main{max-width:520px;margin:auto;padding:16px 14px 110px}
+h1{font-size:24px;margin:4px 0 12px}h3{font-size:15px;margin:20px 0 6px}
+.box{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px;margin-top:3px}
+label{display:block;font-size:13px;color:var(--sub);margin:8px 0}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:var(--line);color:var(--ink)}
+.pri{background:var(--ac);color:var(--on);font-weight:600}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.al{display:grid;grid-template-columns:5em 4.5em 1fr;gap:8px;align-items:center;margin-top:8px}
+.al input{margin:0;padding:5px}.al span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;height:5px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+.sw{position:relative;overflow:hidden;border-radius:14px;margin-bottom:10px}
+.acts{position:absolute;right:0;top:0;bottom:0;display:flex;visibility:hidden}.acts button{width:72px;border-radius:0}
+.sw.drag .acts,.sw.open .acts{visibility:visible}
+.front{position:relative;background:var(--card);padding:13px;touch-action:pan-y;transition:transform .18s;user-select:none}
+small{color:var(--sub)}.w{color:var(--warn)}
+.chk .t{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px}.chk input[type=checkbox]{width:auto;margin:0}.sub{border-left:3px solid var(--ac);padding-left:10px;margin-bottom:12px}
+.fix{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+.fix div{width:100%;max-width:492px;margin:auto;display:flex;gap:8px}.fix button{flex:1;white-space:nowrap}
+.adv{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:10px}
+dt{font-size:13px;color:var(--sub);margin-top:10px}dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.calc{border:2px solid var(--ac);border-radius:12px;padding:10px 12px;margin:8px 0;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.front{transition:none}}
+</style></head><body>
+<main id="home">
+<h1>纪律</h1>
+<div class="box">
+<div class="g"><label>可投资总资金<input id="total" type="number" inputmode="decimal"></label><label>单笔最多亏总资金的 %<input id="risk" type="number" step="0.25"></label></div>
+<div class="row" id="presets"></div>
+<div id="alloc"></div>
+</div>
+<div id="list"></div>
+<button id="undo" hidden>撤销删除</button>
+<details><summary><small>备份与恢复（数据只存在本机浏览器）</small></summary><textarea id="bk" rows="4"></textarea><div class="row"><button id="exp">生成备份文本</button><button id="imp">从文本恢复</button></div><small id="msg"></small></details>
+<div class="fix"><div><button class="pri" id="add">添加交易计划</button></div></div>
+</main>
+<main id="view" hidden><h1 id="vt"></h1><div id="vb"></div><div class="fix"><div><button id="vback">返回</button><button class="pri" id="vedit">编辑</button><button id="vdel" style="background:var(--del);color:#fff">删除</button></div></div></main>
+<main id="edit" hidden>
+<h1 id="ht"></h1>
+<div id="f">
+<h3>环境</h3><div class="box chk"><small>有影响才勾选</small><div id="macro"></div><div class="r"><label class="t"><input type="checkbox" name="oc" value="有">其他补充</label><div class="sub" hidden><textarea name="other" aria-label="其他补充"></textarea></div></div><label>心态：<b id="mv"></b>（0 恐惧，10 贪婪）<input type="range" name="mood" min="0" max="10"></label><small>最近 1 笔已平仓交易</small><div id="recent"></div><div class="chk" id="advice"></div></div>
+<h3>标的</h3><div class="box"><div class="g"><label>大类<select name="cat"></select></label><label>具体标的<input name="name" placeholder="如 创业板ETF"></label><label style="grid-column:1/-1">目前价格<input name="price" type="number" inputmode="decimal"></label></div></div>
+<h3>买入理由（至少 2 项）</h3><div class="box chk" id="why"></div>
+<div class="box">
+<label>反方观点：如果这笔亏了，最可能因为什么？<textarea name="pre"></textarea></label>
+</div>
+<h3>仓位与卖出</h3><div class="box">
+<div class="g"><label>总买入金额<input name="amt" type="number"></label><label>分几次买<input name="n" type="number" min="1"></label>
+<label>止损幅度 %<input name="stop" type="number"></label><label>目标涨幅 %<input name="gain" type="number"></label></div>
+<div class="calc" id="calc"></div>
+<label>持有方式<select name="hold"><option>不动</option><option>做T（只动底仓的一部分）</option></select></label>
+<label>逻辑失效条件（不论盈亏，出现就退出）<textarea name="kill" placeholder="如：降息预期逆转、政策落空"></textarea></label>
+<label>分批止盈计划<textarea name="tp" placeholder="如：+20% 卖 1/3，+40% 再卖 1/3"></textarea></label>
+
+</div>
+</div>
+<div class="fix"><div style="flex-direction:column"><small class="w" id="err"></small><div style="display:flex;gap:8px"><button id="back">取消</button><button class="pri" id="save">保存计划</button></div></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),C=['黄金','石油大宗','纳斯达克','A股','BTC','其他'];
+const P={保守:[15,3,20,12,2,8],均衡:[15,5,30,20,5,10],进取:[10,7,35,25,10,8]};
+const V=[16,35,22,22,60,25],inv=V.map(v=>1/v),sum=inv.reduce((a,b)=>a+b);P['按波动率']=inv.map(x=>Math.round(x/sum*90));
+const K=['实际利率与央行购金','库存与OPEC产量','远期PE与龙头财报','政策与两市成交额','资金费率与ETF资金流','这个标的最关键的指标'];
+const M=['美联储流动性','战争','政治摩擦','贸易摩擦','法案'];
+const W=['回撤够深','估值处于低位','有明确的事件催化','基本面改善','趋势已经企稳','其他'];
+let S={total:'',risk:1,pc:P.均衡.slice(),plans:[]},ed=null,gone=null,ok=true;
+try{const r=localStorage.getItem('dsp');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){ok=false}
+const store=()=>{try{localStorage.setItem('dsp',JSON.stringify(S))}catch(e){ok=false}if(!ok)$('msg').textContent='本机存储不可用，请生成备份文本自行保存'};
+const n=x=>Math.round(x||0).toLocaleString(),el=name=>$('f').querySelector('[name="'+name+'"]');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const used=(c,skip)=>S.plans.filter(p=>p.cat==c&&p.id!==skip).reduce((a,p)=>a+ +p.amt,0);
+function alloc(){
+ const t=+S.total,s=S.pc.reduce((a,b)=>a+ +b,0);
+ $('alloc').innerHTML=C.map((c,i)=>{const cap=t*S.pc[i]/100,u=used(i);return `<div class="al"><span>${c}</span><input type="number" aria-label="${c}占比%" data-i="${i}" value="${+S.pc[i]}"><span class="${u>cap?'w':''}">${n(u)} / ${n(cap)}</span><div class="bar"><i style="width:${cap?Math.min(100,u/cap*100):0}%"></i></div></div>`}).join('')+`<p class="${s>100?'w':''}"><small>占比合计 ${s}%${s>100?'，超过 100%，请下调':`，现金 ${100-s}%（${n(t*(100-s)/100)}）`}</small></p>`;
+}
+function list(){
+ $('list').innerHTML=S.plans.length?S.plans.map(p=>`<div class="sw"><div class="acts"><button class="pri" data-e="${+p.id}">编辑</button><button style="background:var(--del);color:#fff" data-d="${+p.id}">删除</button></div><div class="front" tabindex="0" role="button"><b>${esc(p.name)}</b> <small>${C[p.cat]}</small><div>${p.price?'现价 '+esc(p.price)+'，':''}买入 ${n(p.amt)}，分 ${+p.n} 次，止损亏 ${n(p.amt*p.stop/100)}</div><small>添加 ${esc(p.at)}${p.up?'<br>修改 '+esc(p.up):''}<br>点击查看，左滑编辑或删除</small></div></div>`).join(''):'<div class="box"><small>还没有计划。先填总资金，再点下方按钮添加。</small></div>';
+ document.querySelectorAll('.sw').forEach(w=>{const f=w.lastChild;let x0,dx,base,moved;
+  f.onclick=()=>{if(moved)return;if(w.classList.contains('open')){w.classList.remove('open');f.style.transform=''}else show(+w.querySelector('[data-e]').dataset.e)};
+  f.onkeydown=e=>{if(e.key=='Enter'){moved=false;f.click()}};
+  f.onpointerdown=e=>{moved=false;x0=e.clientX;base=w.classList.contains('open')?-144:0;dx=base;f.setPointerCapture(e.pointerId)};
+  f.onpointermove=e=>{if(x0==null)return;if(Math.abs(e.clientX-x0)>6)moved=true;dx=Math.max(-144,Math.min(0,base+e.clientX-x0));if(dx<0)w.classList.add('drag');f.style.transform=`translateX(${dx}px)`};
+  f.onpointerup=f.onpointercancel=()=>{x0=null;const o=dx<-60;w.classList.toggle('open',o);w.classList.remove('drag');f.style.transform=`translateX(${o?-144:0}px)`};
+ });
+}
+function calc(){
+ const a=+el('amt').value,k=+el('n').value||1,st=+el('stop').value,g=+el('gain').value,max=S.total*S.risk/100,i=+el('cat').value,left=S.total*S.pc[i]/100-used(i,ed);
+ $('mv').textContent=el('mood').value;$('kt').textContent=K[i];document.querySelectorAll('.r>.t>input').forEach(c=>c.closest('.r').lastChild.hidden=!c.checked);document.querySelectorAll('.adv').forEach(d=>d.querySelector('b').textContent=d.querySelector('[type=range]').value);
+ $('calc').innerHTML=(el('r0').value=='亏损'?'<span class="w">上一笔亏了：确认这笔不是为了回本</span><br>':'')+`单笔最大止损金额 <b>${n(max)}</b><br>本计划触发止损会亏 <b class="${a*st/100>max?'w':''}">${n(a*st/100)}</b><br>按止损幅度，最多可买 <b>${st?n(Math.max(0,Math.min(max/st*100,left))):'先填止损幅度'}</b><br>每次买入 ${n(a/k)}；本类剩余额度 ${n(left)}<br>盈亏比 ${st&&g?(g/st).toFixed(1)+' : 1'+(g/st<2?'（低于 2，不划算）':''):'—'}`+([0,1,2,8,9,10].includes(+el('mood').value)?'<br><span class="w">情绪偏极端，建议隔 24 小时再下单</span>':'')+(el('adv').checked&&advisors().some(a=>Math.abs(a.mood-5)>=3)?'<br><span class="w">对方情绪偏极端，别直接照搬他的结论</span>':'');
+}
+function open(p){
+ ed=p?p.id:null;$('ht').textContent=p?'编辑计划':'新的交易计划';$('err').textContent='';
+ $('f').querySelectorAll('[name]').forEach(e=>{if(e.type=='checkbox')e.checked=!!p&&(p[e.name]||[]).includes(e.value);else if(e.tagName=='SELECT'&&p&&p[e.name]&&![...e.options].some(o=>o.value==p[e.name])){e.add(new Option(p[e.name]));e.value=p[e.name]}else e.value=p&&p[e.name]!=null?p[e.name]:e.type=='range'?5:e.name=='n'?3:e.tagName=='SELECT'?e.options[0].value:''});
+ $('advs').innerHTML='';(p&&p.advisors&&p.advisors.length?p.advisors:[{}]).forEach(addAdv);
+ $('home').hidden=$('view').hidden=true;$('edit').hidden=false;calc();scrollTo(0,0);
+}
+let cur;
+function show(id){
+ const p=S.plans.find(x=>x.id===id);if(!p)return;cur=id;
+ const sec=(title,rows)=>{const h=rows.filter(r=>r[1]!=null&&String(r[1]).trim()!=='').map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');return h?`<h3>${title}</h3><div class="box"><dl style="margin:0">${h}</dl></div>`:''};
+ const has=i=>(p.why||[]).includes(W[i]),q=(i,label,k)=>[label,has(i)?p[k]:''];
+ $('vt').textContent=p.name;
+ $('vb').innerHTML=sec('环境',[...M.map((m,i)=>[m,(p.mc||[]).includes(m)?p['m'+i]+(p['x'+i]?'\n预期：'+p['x'+i]:'')+(p['e'+i]?'\n影响：'+p['e'+i]:'')+(p['q'+i]?'\n市场反应：'+p['q'+i]:'')+(p['mn'+i]?'\n补充：'+p['mn'+i]:''):'']),...((p.adv||[]).length?(p.advisors||[]).flatMap((a,i)=>[['建议人 '+(i+1),a.who],['建议和理由',a.text],['他的心态（0 恐惧，10 贪婪）',a.mood]]):[]),['其他补充',(p.oc||[]).includes('有')?p.other:''],['心态（0 恐惧，10 贪婪）',p.mood],['最近 1 笔',p.r0&&p.r0!='无'?p.r0+(p.v0?' '+p.v0+'%':''):'']])
+ +sec('标的',[['大类',C[p.cat]],['记录时价格',p.price]])
+ +sec('买入理由',[['已选',(p.why||[]).join('、')],q(0,'距前高已下跌 %','drop'),q(0,'下跌原因','cause'),q(1,'估值百分位','pct'),q(1,'历史高低估原因','hist'),q(2,'已发生的事件','news'),q(2,'未来时间点和预期','next'),q(2,'历史类似事件','past'),q(2,'事件前走势','before'),q(2,'落地后走势','after'),q(2,'和历史的不同','diff'),q(3,K[p.cat],'key'),q(3,'改善的证据','proof'),q(4,'企稳依据','trend'),q(5,'其他理由','oth'),['反方观点',p.pre]])
+ +sec('仓位与卖出',[['总买入金额',n(p.amt)],['分几次买',p.n],['止损幅度 %',p.stop],['止损亏损金额',n(p.amt*p.stop/100)],['目标涨幅 %',p.gain],['持有方式',p.hold],['逻辑失效条件',p.kill],['分批止盈',p.tp]])
+ +`<small>添加 ${esc(p.at)}${p.up?'<br>修改 '+esc(p.up):''}</small>`;
+ $('home').hidden=true;$('view').hidden=false;scrollTo(0,0);
+}
+const del=id=>{const i=S.plans.findIndex(p=>p.id===id);if(i<0)return;gone=S.plans.splice(i,1)[0];$('undo').hidden=false;store();close()};
+$('vback').onclick=()=>close();$('vedit').onclick=()=>open(S.plans.find(p=>p.id===cur));$('vdel').onclick=()=>del(cur);
+const close=()=>{$('view').hidden=true;$('edit').hidden=true;$('home').hidden=false;alloc();list()};
+el('cat').innerHTML=C.map((c,i)=>`<option value="${i}">${c}</option>`).join('');
+$('recent').innerHTML='<div class="g"><label>结果<select name="r0"><option>无</option><option>盈利</option><option>亏损</option></select></label><label>盈亏幅度 %<input name="v0" type="number" min="0"></label></div>';
+const F=['<label>距前高已下跌 %<input name="drop" type="number"></label><label>这次下跌的原因<textarea name="cause"></textarea></label>','<label>估值百分位<input name="pct" type="number"></label><label>历史上高低估的原因是什么？这次一样吗？<textarea name="hist"></textarea></label>','<label>已发生的新闻事件<textarea name="news"></textarea></label><label>未来关键时间点和预期<textarea name="next"></textarea></label><label>历史上类似的事件（什么时候、什么事）<textarea name="past"></textarea></label><label>事件前怎么走（是否已提前涨过）<textarea name="before"></textarea></label><label>事件落地后 1 周、1 个月怎么走<textarea name="after"></textarea></label><label>这次和历史有什么不同<textarea name="diff"></textarea></label>','<label><span id="kt"></span><input name="key"></label><label>改善的证据<textarea name="proof"></textarea></label>','<label>企稳依据（如不再创新低、站上均线、放量）<textarea name="trend"></textarea></label>','<label>具体是什么理由<textarea name="oth"></textarea></label>'];
+const O=[['降息或扩表','加息或缩表','按兵不动','预期摇摆'],['冲突升级','冲突缓和','僵持'],['摩擦加剧','摩擦缓和','僵持'],['加征关税或限制','达成协议','谈判中'],['利好法案推进','利空法案推进','审议中，结果不明']];
+$('macro').innerHTML=M.map((m,i)=>`<div class="r"><label class="t"><input type="checkbox" name="mc" value="${m}">${m}</label><div class="sub" hidden><label>具体情况<select name="m${i}">${O[i].map(o=>`<option>${o}</option>`).join('')}</select></label><label>预期接下来会怎样<input name="x${i}" placeholder="如 3 月再降息一次"></label><label>对标的的影响<select name="e${i}"><option>看不清</option><option>利好</option><option>利空</option><option>影响不大</option></select></label><label>市场是否已提前反应<select name="q${i}"><option>不确定</option><option>基本没反应</option><option>反应了一部分</option><option>已充分反应</option></select></label><input name="mn${i}" placeholder="补充说明（可不填）"></div></div>`).join('');
+$('advice').innerHTML='<div class="r"><label class="t"><input type="checkbox" name="adv" value="有">参考了网友或专家的建议</label><div class="sub" hidden><div id="advs"></div><button type="button" id="addadv">添加一个人</button></div></div>';
+const addAdv=(a={})=>{const d=document.createElement('div');d.className='adv';d.innerHTML='<label>是谁<input data-k="who"></label><label>他的建议和理由<textarea data-k="text"></textarea></label><label>他的心态：<b></b>（0 恐惧，10 贪婪）<input type="range" data-k="mood" min="0" max="10"></label><button type="button" class="rm">移除这个人</button>';d.querySelectorAll('[data-k]').forEach(e=>e.value=a[e.dataset.k]??(e.type=='range'?5:''));$('advs').append(d)};
+const advisors=()=>[...document.querySelectorAll('.adv')].map(d=>Object.fromEntries([...d.querySelectorAll('[data-k]')].map(e=>[e.dataset.k,e.value])));
+$('addadv').onclick=()=>{addAdv();calc()};$('advs').onclick=e=>{if(e.target.className=='rm'){e.target.parentNode.remove();calc()}};
+S.plans.forEach(p=>p.advisors=p.advisors||((p.adv||[]).length?[{who:p.awho,text:p.atext,mood:p.amood}]:[]));
+S.plans.forEach(p=>p.oc=p.oc||(p.other?['有']:[]));
+S.plans.forEach(p=>p.mc=p.mc||M.filter((m,i)=>p['m'+i]&&p['m'+i]!='中性'));
+$('why').innerHTML=W.map((w,i)=>`<div class="r"><label class="t"><input type="checkbox" name="why" value="${w}">${w}</label><div class="sub" hidden>${F[i]}</div></div>`).join('');
+$('presets').innerHTML=Object.keys(P).map(k=>`<button data-p="${k}">${k}</button>`).join('');
+$('total').value=S.total;$('risk').value=S.risk;
+['total','risk'].forEach(k=>$(k).oninput=e=>{S[k]=e.target.value;store();alloc()});
+$('alloc').onchange=e=>{S.pc[e.target.dataset.i]=Math.max(0,+e.target.value);store();alloc()};
+$('presets').onclick=e=>{const k=e.target.dataset.p;if(k){S.pc=P[k].slice();store();alloc()}};
+$('f').oninput=calc;$('add').onclick=()=>open();$('back').onclick=close;
+$('list').onclick=e=>{const d=e.target.dataset;if(d.e)open(S.plans.find(p=>p.id==d.e));if(d.d)del(+d.d)};
+$('undo').onclick=()=>{S.plans.unshift(gone);$('undo').hidden=true;store();alloc();list()};
+$('save').onclick=()=>{
+ const p={why:[],mc:[],adv:[],oc:[]};$('f').querySelectorAll('[name]').forEach(e=>{if(e.type!='checkbox')p[e.name]=e.value;else if(e.checked)p[e.name].push(e.value)});
+ p.advisors=advisors().filter(a=>a.who||a.text);
+ const t=+S.total;p.cat=+p.cat;const l=t*S.pc[p.cat]/100-used(p.cat,ed);
+ const bad=!t?'先在首页填总资金':!p.name.trim()?'请填标的':p.why.length<2?'买入理由至少选 2 项':p.why.includes('其他')&&!p.oth.trim()?'请写明其他理由':!(p.amt>0&&p.stop>0&&p.stop<=100&&p.n>=1)?'请填好金额、次数和止损幅度':!p.kill.trim()?'请写逻辑失效条件':p.amt*p.stop/100>t*S.risk/100?'止损亏损超过单笔上限，请减少金额':p.amt>l?'超过该大类剩余额度':'';
+ if(bad){$('err').textContent=bad;return}
+ const now=new Date().toLocaleString('zh-CN',{hour12:false}),old=S.plans.find(x=>x.id===ed);
+ if(old)Object.assign(old,p,{up:now});else S.plans.unshift({...p,id:Date.now(),at:now});
+ store();close();
+};
+$('exp').onclick=()=>{$('bk').value=JSON.stringify(S);$('bk').select();$('msg').textContent='请全选复制，存到备忘录'};
+$('imp').onclick=()=>{try{const d=JSON.parse($('bk').value);if(!Array.isArray(d.plans)||!Array.isArray(d.pc))throw 0;S=d;store();$('total').value=S.total;$('risk').value=S.risk;alloc();list();$('msg').textContent='已恢复'}catch(e){$('msg').textContent='文本格式不对，没有改动'}};
+alloc();list();
+</script></body></html>
