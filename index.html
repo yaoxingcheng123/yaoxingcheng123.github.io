@@ -12,13 +12,16 @@ main{max-width:520px;margin:auto;padding:16px 14px 110px}
 h1{font-size:24px;margin:4px 0 12px}h3{font-size:15px;margin:20px 0 6px}
 .box{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
 input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px;margin-top:3px}
+input:where(:not([type=checkbox],[type=range])),select{height:42px;line-height:22px;min-width:0;-webkit-appearance:none;appearance:none}
+select{padding-right:28px;background:linear-gradient(45deg,transparent 50%,var(--sub) 50%) right 15px center/5px 5px no-repeat,linear-gradient(135deg,var(--sub) 50%,transparent 50%) right 10px center/5px 5px no-repeat,var(--card)}
+.g label{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
 label{display:block;font-size:13px;color:var(--sub);margin:8px 0}
 button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:var(--line);color:var(--ink)}
 .pri{background:var(--ac);color:var(--on);font-weight:600}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .row{display:flex;gap:6px;flex-wrap:wrap}
 .al{display:grid;grid-template-columns:5em 4.5em 1fr;gap:8px;align-items:center;margin-top:8px}
-.al input{margin:0;padding:5px}.al span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.al input{margin:0;padding:5px;height:32px}.al span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .bar{grid-column:1/-1;height:5px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
 .sw{position:relative;overflow:hidden;border-radius:14px;margin-bottom:10px}
 .acts{position:absolute;right:0;top:0;bottom:0;display:flex;visibility:hidden}.acts button{width:72px;border-radius:0}
@@ -37,7 +40,7 @@ dt{font-size:13px;color:var(--sub);margin-top:10px}dd{margin:0;white-space:pre-w
 <main id="home">
 <h1>纪律</h1>
 <div class="box">
-<div class="g"><label>可投资总资金<input id="total" type="number" inputmode="decimal"></label><label>单笔最多亏总资金的 %<input id="risk" type="number" step="0.25"></label></div>
+<div class="g"><label>可投资总资金<input id="total" type="number" inputmode="decimal"></label><label style="white-space:nowrap">单笔最大亏损 %<input id="risk" type="number" step="0.25"></label></div>
 <div class="row" id="presets"></div>
 <div id="alloc"></div>
 </div>
