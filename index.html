@@ -1,9 +1,10 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>纪律 · 交易计划</title>
-<link rel="icon" type="image/png" href="./icon-180.png">
-<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
-<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icon-180.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png?v=2">
+<link rel="manifest" href="./manifest.json?v=2">
+<meta name="theme-color" content="#14233a">
 <meta name="apple-mobile-web-app-title" content="纪律本">
 <meta name="claude:search" content="交易纪律应用：设置总资金和各大类资产上限，按清单写交易计划，自动计算最大止损金额和分批金额。计划可左滑编辑或删除，数据保存在本机浏览器。">
 <style>
@@ -62,6 +63,7 @@ main{padding:22px 18px 120px}body{line-height:1.7}.box{padding:20px;margin-botto
 h1{font-size:18px;letter-spacing:1px;margin:0 0 16px}h3{font-size:16px;margin:0 0 12px}
 #edit>h1,#view>h1{background:var(--card);border-radius:18px;padding:16px 20px;box-shadow:0 8px 24px #16263a12}
 .hero{display:block}.hr{display:flex;align-items:center;gap:18px}.hero .stats{border-top:1px solid var(--line);margin-top:20px;padding:16px 0 0}
+#ht{display:none}h4{margin:18px 0 6px;font-size:13px;color:var(--ac);font-weight:600}
 </style></head><body>
 <main id="home">
 <div class="hero"><h1>纪律</h1><div class="hr"><div id="donut"><span id="dp"></span></div><div><small>计划已占用资金</small><b id="used"></b><small id="left"></small></div></div><div class="stats" id="stats"></div></div>
@@ -79,14 +81,14 @@ h1{font-size:18px;letter-spacing:1px;margin:0 0 16px}h3{font-size:16px;margin:0 
 <main id="edit" hidden>
 <h1 id="ht"></h1>
 <div id="f">
-<h3>1 标的</h3><div class="box"><div class="g"><label>大类<select name="cat"></select></label><label>具体标的<input name="name" placeholder="如 创业板ETF"></label></div></div>
-<h3>2 宏观预期</h3><div class="box chk"><b>美联储流动性预期</b><label>通胀 CPI 担忧：<b></b>（0–100）<input type="range" name="cpi" min="0" max="100"></label><label>就业（失业率）担忧：<b></b>（0–100）<input type="range" name="job" min="0" max="100"></label><label>利率预期宽松程度：<b></b>（0–100）<input type="range" name="ease" min="0" max="100"></label><small>下面的有影响才勾选</small><div id="macro"></div><div class="r"><label class="t"><input type="checkbox" name="oc" value="有">其他补充</label><div class="sub" hidden><textarea name="other" aria-label="其他补充"></textarea></div></div></div>
-<h3>3 指标（至少 2 项）</h3><div class="box chk" id="why"></div>
-<h3>4 心态</h3><div class="box"><label>我的心态：<b id="mv"></b>（0 恐惧，100 贪婪）<input type="range" name="mood" min="0" max="100"></label><small>最近 1 笔已平仓交易</small><div id="recent"></div><div class="chk" id="advice"></div></div>
-<h3>5 买入</h3><div class="box"><div class="g"><label>总买入金额<input name="amt" type="number"></label><label>分几次买<input name="n" type="number" min="1"></label></div><label>目前资产价格<input name="price" type="number" inputmode="decimal"></label></div>
-<h3>6 持有</h3><div class="box"><div class="g"><label>打算持有多久<input name="hn" type="number" min="1"></label><label>单位<select name="hu"><option>天</option><option>小时</option><option>周</option><option>月</option><option>年</option></select></label></div><label>方式<select name="hold"><option>不动</option><option>做T（只动底仓的一部分）</option></select></label></div>
-<h3>7 卖出</h3><div class="box"><div class="g"><label>止损幅度 %<input name="stop" type="number"></label><label>目标涨幅 %<input name="gain" type="number"></label></div><div class="calc" id="calc"></div>
-<label>事件预期改变就退出（不论盈亏）<textarea name="kill" placeholder="如：降息预期逆转"></textarea></label>
+<h3>标的</h3><div class="box"><div class="g"><label>大类<select name="cat"></select></label><label>具体标的<input name="name" placeholder="如 创业板ETF"></label></div></div>
+<h3>大环境</h3><div class="box chk"><b>美联储流动性预期</b><label>通胀 CPI 担忧：<b></b>（0–100）<input type="range" name="cpi" min="0" max="100"></label><label>就业（失业率）担忧：<b></b>（0–100）<input type="range" name="job" min="0" max="100"></label><label>利率预期宽松程度：<b></b>（0–100）<input type="range" name="ease" min="0" max="100"></label><label id="theme">目前科技主线<textarea name="theme"></textarea></label><small>下面的有影响才勾选</small><div id="macro"></div><div class="r"><label class="t"><input type="checkbox" name="oc" value="有">其他补充</label><div class="sub" hidden><textarea name="other" aria-label="其他补充"></textarea></div></div></div>
+<h3>买入依据（至少 2 项）</h3><div class="box chk" id="why"></div>
+<h3>心态</h3><div class="box"><label>我的心态：<b id="mv"></b>（0 恐惧，100 贪婪）<input type="range" name="mood" min="0" max="100"></label><small>最近 1 笔已平仓交易</small><div id="recent"></div><div class="chk" id="advice"></div></div>
+<h3>仓位与止损</h3><div class="box"><div class="g"><label>总买入金额<input name="amt" type="number"></label><label>分几次买<input name="n" type="number" min="1"></label><label>目前资产价格<input name="price" type="number" inputmode="decimal"></label><label>止损幅度 %<input name="stop" type="number"></label></div><div class="calc" id="calc"></div>
+<div class="g"><label>打算持有多久<input name="hn" type="number" min="1"></label><label>单位<select name="hu"><option>天</option><option>小时</option><option>周</option><option>月</option><option>年</option></select></label></div><label>持有方式<select name="hold"><option>不动</option><option>做T（只动底仓的一部分）</option></select></label></div>
+<h3>退出规则</h3><div class="box"><label>事件预期改变就退出（不论盈亏）<textarea name="kill" placeholder="如：降息预期逆转"></textarea></label>
+<div class="g"><label style="grid-column:1/-1">目标涨幅 %<input name="gain" type="number"></label></div>
 <label>盈利计划<textarea name="tp" placeholder="如：+20% 卖 1/3，+40% 再卖 1/3"></textarea></label>
 <label>反方观点：如果亏了，最可能因为什么？<textarea name="pre"></textarea></label></div>
 </div>
@@ -124,7 +126,7 @@ function list(){
 }
 function calc(){
  const a=+el('amt').value,k=+el('n').value||1,st=+el('stop').value,g=+el('gain').value,max=S.total*S.risk/100,i=+el('cat').value,left=S.total*S.pc[i]/100-used(i,ed);
- document.querySelectorAll('#f input[type=range]').forEach(r=>{const b=r.previousElementSibling;if(b&&b.tagName=='B')b.textContent=r.value});document.querySelectorAll('#why fieldset').forEach(x=>x.hidden=x.disabled=+x.dataset.c!==i);document.querySelectorAll('.r>.t>input').forEach(c=>c.closest('.r').lastChild.hidden=!c.checked);document.querySelectorAll('.adv').forEach(d=>d.querySelector('b').textContent=d.querySelector('[type=range]').value);
+ document.querySelectorAll('#f input[type=range]').forEach(r=>{const b=r.previousElementSibling;if(b&&b.tagName=='B')b.textContent=r.value});const tech=i==2||i==3;$('theme').hidden=!tech;el('theme').disabled=!tech;document.querySelectorAll('#why fieldset').forEach(x=>x.hidden=x.disabled=+x.dataset.c!==i);document.querySelectorAll('.r>.t>input').forEach(c=>c.closest('.r').lastChild.hidden=!c.checked);document.querySelectorAll('.adv').forEach(d=>d.querySelector('b').textContent=d.querySelector('[type=range]').value);
  $('calc').innerHTML=(el('r0').value=='亏损'?'<span class="w">上一笔亏了：确认这笔不是为了回本</span><br>':'')+`单笔最大止损金额 <b>${n(max)}</b><br>本计划触发止损会亏 <b class="${a*st/100>max?'w':''}">${n(a*st/100)}</b><br>按止损幅度，最多可买 <b>${st?n(Math.max(0,Math.min(max/st*100,left))):'先填止损幅度'}</b><br>每次买入 ${n(a/k)}；本类剩余额度 ${n(left)}<br>盈亏比 ${st&&g?(g/st).toFixed(1)+' : 1'+(g/st<2?'（低于 2，不划算）':''):'—'}`+(Math.abs(el('mood').value-50)>=30?'<br><span class="w">情绪偏极端，建议隔 24 小时再下单</span>':'')+(el('adv').checked&&advisors().some(a=>Math.abs(a.mood-50)>=30)?'<br><span class="w">对方情绪偏极端，别直接照搬他的结论</span>':'');
 }
 function open(p){
@@ -140,8 +142,8 @@ function show(id){
  const items=(G[p.cat]||[]).filter(x=>(p.why||[]).includes(x[0]));
  $('vt').textContent=p.name;
  $('vb').innerHTML=sec('标的',[['大类',C[p.cat]]])
- +sec('宏观预期',[['CPI 担忧',p.cpi],['就业担忧',p.job],['利率宽松预期',p.ease],...E.flatMap(([t,fs])=>(p.mc||[]).includes(t)?fs.map(([k,l])=>[t+' · '+l,p[k]]):[]),['其他补充',(p.oc||[]).includes('有')?p.other:'']])
- +sec('指标',[['已选',(p.why||[]).join('、')],...items.flatMap(([t,fs])=>fs.map(([k,l])=>[l,p['c'+p.cat+'_'+k]])),['反方观点',p.pre]])
+ +sec('大环境',[['科技主线',p.cat==2||p.cat==3?p.theme:''],['CPI 担忧',p.cpi],['就业担忧',p.job],['利率宽松预期',p.ease],...E.flatMap(([t,fs])=>(p.mc||[]).includes(t)?fs.map(([k,l])=>[t+' · '+l,p[k]]):[]),['其他补充',(p.oc||[]).includes('有')?p.other:'']])
+ +sec('买入依据',[['已选',(p.why||[]).join('、')],...items.flatMap(([t,fs])=>fs.map(([k,l])=>[l,p['c'+p.cat+'_'+k]])),['反方观点',p.pre]])
  +sec('旧版记录',[['下跌原因',p.cause],['估值百分位',p.pct],['估值原因',p.hist],['事件',p.news],['事件预期',p.next],['基本面',p.proof],['企稳依据',p.trend]])
  +sec('心态',[['我的心态',p.mood],['最近 1 笔',p.r0&&p.r0!='无'?p.r0+(p.v0?' '+p.v0+'%':''):''],...((p.adv||[]).length?(p.advisors||[]).flatMap((a,i)=>[['建议人 '+(i+1),a.who],['建议和理由',a.text],['他的心态',a.mood]]):[])])
  +sec('买入、持有与卖出',[['目前价格',p.price],['总买入金额',n(p.amt)],['分几次买',p.n],['止损幅度 %',p.stop],['止损亏损金额',n(p.amt*p.stop/100)],['目标涨幅 %',p.gain],['打算持有',p.hn?p.hn+' '+p.hu:''],['持有方式',p.hold],['逻辑失效条件',p.kill],['分批止盈',p.tp]])
@@ -160,11 +162,13 @@ const drop=num('drop','距前高下跌 %'),news=['新闻事件',[['now','现在�
 const txtl=txt('lev','杠杆情况'),ps=num('ps','价格百分位');
 const G=[
 [drop,txt('cb','央行购金数量'),txt('etf','黄金 ETF 流入流出'),news,oth],
-[txt('spread','近远月价差'),txt('ovx','波动率 OVX'),txt('eia','EIA 周度库存'),txtl,ps,drop,news,txt('war','战争情况'),oth],
+[drop,ps,txt('spread','近远月价差'),txt('ovx','波动率 OVX'),txt('eia','EIA 周度库存'),txtl,news,txt('war','战争对石油供应的影响'),oth],
 [drop,num('pett','PE TTM 百分位'),num('pef','Forward PE 百分位'),num('iv','恐慌 IV 百分位'),num('lev','杠杆百分位'),txt('cds','科技大公司 CDS 情况'),news,oth],
-[drop,news,num('two','两融数据百分位'),num('nt','国家队持仓百分位'),txt('val','估值情况','PB、PE 等'),num('turn','换手率活跃度'),oth],
-[drop,news,txt('oi','OI 合约数据'),txt('liqmap','清算热力图情况'),txt('fund','资金费率'),num('iv','IV 百分位'),txt('etf','ETF 流入流出数'),oth],
-[txt('deriv','衍生品情况'),txtl,txt('crowd','交易拥挤度'),txt('vol','成交量活跃度'),ps,drop,news,oth]];
+[drop,txt('val','估值情况','PB、PE 等'),num('two','两融数据百分位'),num('turn','成交量换手率百分位'),['新闻事件',[...news[1],['abroad','其他国家发生过吗','t']]],txt('money','救市政策资金力度'),txt('rank','救市人员规格'),txt('meet','救市会议次数'),num('nt','国家队持仓百分位'),oth],
+[drop,txt('oi','OI 合约数据'),txt('liqmap','清算热力图情况'),txt('fund','资金费率'),num('iv','IV 百分位'),txt('etf','ETF 流入流出数'),txt('exp','期权到期','到期日和规模'),news,oth],
+[drop,ps,txt('deriv','期权情况'),txtl,num('volp','成交量百分位'),num('turnp','换手率百分位'),news,oth]];
+const GN=['价格与估值','资金与杠杆','事件与政策','补充'],grp=x=>{const k=x[1][0][0];return ['drop','ps','pett','pef','val'].includes(k)?0:['now','war','money','rank','meet','nt'].includes(k)?2:k=='oth'?3:1};
+G.forEach(a=>a.sort((x,y)=>grp(x)-grp(y)));
 const field=(c,[k,l,t])=>`<label>${l}${t=='n'?'：<b></b>':''}${t=='n'?`<input type="range" min="0" max="100" name="c${c}_${k}">`:`<textarea name="c${c}_${k}"></textarea>`}</label>`;
 const E=[['战争预期',[['wme','中东预期'],['wru','俄罗斯预期'],['wot','其他']]],['政治贸易摩擦预期',[['trade','预期内容']]],['白宫法案预期',[['billx','预期内容']]]];
 $('macro').innerHTML=E.map(([t,fs])=>`<div class="r"><label class="t"><input type="checkbox" name="mc" value="${t}">${t}</label><div class="sub" hidden>${fs.map(([k,l])=>`<label>${l}<textarea name="${k}"></textarea></label>`).join('')}</div></div>`).join('');
@@ -176,7 +180,7 @@ S.plans.forEach(p=>p.advisors=p.advisors||((p.adv||[]).length?[{who:p.awho,text:
 S.plans.forEach(p=>{if(p.s100)return;p.s100=1;if(p.mood!=null)p.mood*=10;(p.advisors||[]).forEach(a=>a.mood*=10);if(p.amood!=null)p.amood*=10});
 S.plans.forEach(p=>p.oc=p.oc||(p.other?['有']:[]));
 S.plans.forEach(p=>p.mc=p.mc||M.filter((m,i)=>p['m'+i]&&p['m'+i]!='中性'));
-$('why').innerHTML=G.map((items,c)=>`<fieldset data-c="${c}">`+items.map(([t,fs])=>`<div class="r"><label class="t"><input type="checkbox" name="why" value="${t}">${t}</label><div class="sub" hidden>${fs.map(f=>field(c,f)).join('')}</div></div>`).join('')+'</fieldset>').join('');
+$('why').innerHTML=G.map((items,c)=>`<fieldset data-c="${c}">`+items.map((x,j)=>{const [t,fs]=x;return (j&&grp(items[j-1])==grp(x)?'':`<h4>${GN[grp(x)]}</h4>`)+`<div class="r"><label class="t"><input type="checkbox" name="why" value="${t}">${t}</label><div class="sub" hidden>${fs.map(f=>field(c,f)).join('')}</div></div>`}).join('')+'</fieldset>').join('');
 $('total').value=S.total;$('risk').value=S.risk;
 ['total','risk'].forEach(k=>$(k).oninput=e=>{S[k]=e.target.value;store();alloc()});
 $('alloc').onchange=e=>{S.pc[e.target.dataset.i]=Math.max(0,+e.target.value);store();alloc()};
